@@ -1,0 +1,56 @@
+{% extends 'base.html' %}
+{% block title %}Registro — DataStory{% endblock %}
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-6">
+        <div class="card shadow-sm">
+            <div class="card-body p-4">
+                <h2 class="card-title mb-1">Registro de participante</h2>
+                <p class="text-muted mb-4">Crea tu cuenta para participar en el estudio.</p>
+                <form method="post">
+                    {% csrf_token %}
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Nombre de usuario *</label>
+                        <input type="text" name="username" class="form-control" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Correo electrónico</label>
+                        <input type="email" name="email" class="form-control">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Contraseña *</label>
+                        <input type="password" name="password" class="form-control" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Confirmar contraseña *</label>
+                        <input type="password" name="password2" class="form-control" required>
+                    </div>
+                    <hr>
+                    <div class="mb-3">
+                        <label class="form-label">Edad</label>
+                        <input type="number" name="age" class="form-control" min="16" max="80">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Género</label>
+                        <select name="gender" class="form-select">
+                            <option value="">— Prefiero no decir —</option>
+                            <option value="Masculino">Masculino</option>
+                            <option value="Femenino">Femenino</option>
+                            <option value="No binario">No binario</option>
+                            <option value="Otro">Otro</option>
+                        </select>
+                    </div>
+                    <div class="mb-4">
+                        <label class="form-label">Carrera / Programa</label>
+                        <input type="text" name="course" class="form-control" placeholder="Ej: Ingeniería Informática">
+                    </div>
+                    <button type="submit" class="btn btn-primary w-100">Registrarme</button>
+                </form>
+                <p class="text-center mt-3 mb-0">
+                    ¿Ya tienes cuenta? <a href="{% url 'login' %}">Inicia sesión</a>
+                </p>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

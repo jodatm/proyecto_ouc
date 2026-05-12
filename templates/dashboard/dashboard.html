@@ -1,0 +1,293 @@
+{% extends 'base.html' %}
+{% block title %}Dashboard — DataStory{% endblock %}
+{% block extra_head %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h2 class="mb-0">Panel del investigador</h2>
+    <a href="{% url 'evaluation_list' %}" class="btn btn-outline-primary btn-sm">Ir a evaluaciones</a>
+</div>
+
+<!-- Métricas generales -->
+<div class="row g-3 mb-4">
+    <div class="col-6 col-md-3">
+        <div class="card text-center shadow-sm">
+            <div class="card-body">
+                <div class="display-6 fw-bold">{{ total_students }}</div>
+                <div class="text-muted small">Participantes</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-md-3">
+        <div class="card text-center shadow-sm">
+            <div class="card-body">
+                <div class="display-6 fw-bold">{{ count_a }} / {{ count_b }}</div>
+                <div class="text-muted small">Grupo A / Grupo B</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-md-3">
+        <div class="card text-center shadow-sm">
+            <div class="card-body">
+                <div class="display-6 fw-bold">{{ completed_count }}</div>
+                <div class="text-muted small">Completaron actividad</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-md-3">
+        <div class="card text-center shadow-sm">
+            <div class="card-body">
+                <div class="display-6 fw-bold">{{ avg_time_a }}' / {{ avg_time_b }}'</div>
+                <div class="text-muted small">Tiempo medio (A/B) min</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Desempeño -->
+<div class="row g-4 mb-4">
+    <div class="col-md-6">
+        <div class="card shadow-sm h-100">
+            <div class="card-header">Puntuación media por grupo</div>
+            <div class="card-body">
+                <canvas id="scoreChart" height="200"></canvas>
+                <div class="row mt-3 text-center">
+                    <div class="col-6"><strong class="text-primary">A: {{ scores_a.avg_total }}/20</strong></div>
+                    <div class="col-6"><strong class="text-secondary">B: {{ scores_b.avg_total }}/20</strong></div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-6">
+        <div class="card shadow-sm h-100">
+            <div class="card-header">Distribución de puntuaciones</div>
+            <div class="card-body">
+                <canvas id="distChart" height="200"></canvas>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-4 mb-4">
+    <div class="col-md-6">
+        <div class="card shadow-sm">
+            <div class="card-header">Cambio de confianza pre→post</div>
+            <div class="card-body">
+                <div class="row text-center">
+                    <div class="col-6">
+                        <div class="display-6 fw-bold {% if conf_delta_a > 0 %}text-success{% else %}text-danger{% endif %}">
+                            {{ conf_delta_a }}
+                        </div>
+                        <div class="text-muted small">Grupo A (promedio)</div>
+                    </div>
+                    <div class="col-6">
+                        <div class="display-6 fw-bold {% if conf_delta_b > 0 %}text-success{% else %}text-danger{% endif %}">
+                            {{ conf_delta_b }}
+                        </div>
+                        <div class="text-muted small">Grupo B (promedio)</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-6">
+        <div class="card shadow-sm">
+            <div class="card-header">Versiones medias del informe (Etapa 4)</div>
+            <div class="card-body">
+                <div class="row text-center">
+                    <div class="col-6">
+                        <div class="display-6 fw-bold text-primary">{{ avg_versions_a }}</div>
+                        <div class="text-muted small">Grupo A</div>
+                    </div>
+                    <div class="col-6">
+                        <div class="display-6 fw-bold text-secondary">{{ avg_versions_b }}</div>
+                        <div class="text-muted small">Grupo B</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Métricas IA (Grupo A) -->
+<div class="card shadow-sm mb-4">
+    <div class="card-header">Uso de IA — Grupo A</div>
+    <div class="card-body">
+        <div class="row g-3">
+            {% for stage, data in ai_queries_by_stage.items %}
+            <div class="col-md-4">
+                <div class="border rounded p-3 text-center">
+                    <div class="fw-bold">Etapa {{ stage }}</div>
+                    <div class="display-6">{{ data.total }}</div>
+                    <div class="text-muted small">consultas totales</div>
+                    <div class="text-muted small">{{ data.avg_per_student }} por estudiante</div>
+                    {% if stage == most_queried_stage %}
+                    <span class="badge bg-warning text-dark mt-1">Etapa más consultada</span>
+                    {% endif %}
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+
+<!-- Tiempo por etapa -->
+<div class="card shadow-sm mb-4">
+    <div class="card-header">Tiempo medio por etapa (minutos)</div>
+    <div class="card-body">
+        <canvas id="timeChart" height="120"></canvas>
+    </div>
+</div>
+
+<!-- Trazabilidad -->
+<div class="row g-4 mb-4">
+    <div class="col-md-6">
+        <div class="card shadow-sm">
+            <div class="card-header">Estudiantes con más de 3 versiones</div>
+            <div class="card-body">
+                {% if heavy_editors %}
+                <ul class="list-group list-group-flush">
+                    {% for p in heavy_editors %}
+                    <li class="list-group-item d-flex justify-content-between">
+                        <span>{{ p.user.username }}</span>
+                        <span class="badge {% if p.group == 'A' %}bg-primary{% else %}bg-secondary{% endif %}">Grupo {{ p.group }}</span>
+                    </li>
+                    {% endfor %}
+                </ul>
+                {% else %}
+                <p class="text-muted">Ninguno aún.</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+    <div class="col-md-6">
+        <div class="card shadow-sm">
+            <div class="card-header">Correlación consultas IA ↔ puntuación</div>
+            <div class="card-body">
+                <canvas id="corrChart" height="180"></canvas>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Interacciones IA por estudiante -->
+<div class="card shadow-sm mb-4">
+    <div class="card-header">Interacciones con la IA por estudiante (Grupo A)</div>
+    <div class="card-body p-0">
+        <div class="accordion" id="aiAccordion">
+            {% for item in ai_interactions_by_student %}
+            <div class="accordion-item">
+                <h2 class="accordion-header">
+                    <button class="accordion-button collapsed py-2" type="button" data-bs-toggle="collapse"
+                            data-bs-target="#ai-{{ item.profile.id }}">
+                        {{ item.profile.user.username }} — {{ item.count }} consultas
+                    </button>
+                </h2>
+                <div id="ai-{{ item.profile.id }}" class="accordion-collapse collapse" data-bs-parent="#aiAccordion">
+                    <div class="accordion-body p-0">
+                        <table class="table table-sm mb-0">
+                            <thead><tr><th>Etapa</th><th>Pregunta</th><th>Tokens</th><th>Hora</th></tr></thead>
+                            <tbody>
+                                {% for inter in item.interactions %}
+                                <tr>
+                                    <td>{{ inter.stage_number }}</td>
+                                    <td>{{ inter.prompt_sent|truncatechars:80 }}</td>
+                                    <td>{{ inter.tokens_used }}</td>
+                                    <td>{{ inter.timestamp|date:"H:i" }}</td>
+                                </tr>
+                                {% empty %}
+                                <tr><td colspan="4" class="text-muted">Sin interacciones.</td></tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+            {% empty %}
+            <div class="p-3 text-muted">No hay estudiantes del Grupo A aún.</div>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+const scoresA = {{ scores_a|safe }};
+const scoresB = {{ scores_b|safe }};
+const distA = {{ score_dist_a|safe }};
+const distB = {{ score_dist_b|safe }};
+const timeA = {{ time_by_stage_a|safe }};
+const timeB = {{ time_by_stage_b|safe }};
+const corrData = {{ corr_data|safe }};
+
+// Puntuación por dimensión
+new Chart(document.getElementById('scoreChart'), {
+    type: 'bar',
+    data: {
+        labels: ['Claridad', 'Insights', 'Coherencia', 'Transparencia', 'Hipótesis'],
+        datasets: [
+            {label: 'Grupo A', data: [scoresA.avg_clarity, scoresA.avg_insight, scoresA.avg_coherence, scoresA.avg_transparency, scoresA.avg_hypotheses], backgroundColor: 'rgba(13,110,253,0.7)'},
+            {label: 'Grupo B', data: [scoresB.avg_clarity, scoresB.avg_insight, scoresB.avg_coherence, scoresB.avg_transparency, scoresB.avg_hypotheses], backgroundColor: 'rgba(108,117,125,0.7)'},
+        ]
+    },
+    options: {scales: {y: {min: 0, max: 4}}, plugins: {legend: {position: 'bottom'}}}
+});
+
+// Distribución de puntuaciones
+function histogram(data, bins) {
+    const counts = Array(bins).fill(0);
+    data.forEach(v => { const b = Math.min(Math.floor(v), bins-1); counts[b]++; });
+    return counts;
+}
+const labels = Array.from({length: 21}, (_, i) => i);
+const histA = labels.map(l => distA.filter(v => v === l).length);
+const histB = labels.map(l => distB.filter(v => v === l).length);
+new Chart(document.getElementById('distChart'), {
+    type: 'bar',
+    data: {
+        labels: labels,
+        datasets: [
+            {label: 'Grupo A', data: histA, backgroundColor: 'rgba(13,110,253,0.6)'},
+            {label: 'Grupo B', data: histB, backgroundColor: 'rgba(108,117,125,0.6)'},
+        ]
+    },
+    options: {scales: {x: {title: {display: true, text: 'Puntuación'}}, y: {title: {display: true, text: 'Estudiantes'}, ticks: {stepSize: 1}}}, plugins: {legend: {position: 'bottom'}}}
+});
+
+// Tiempo por etapa
+const stages = [1,2,3,4,5];
+new Chart(document.getElementById('timeChart'), {
+    type: 'line',
+    data: {
+        labels: stages.map(s => 'Etapa ' + s),
+        datasets: [
+            {label: 'Grupo A', data: stages.map(s => timeA[s] || 0), borderColor: 'rgb(13,110,253)', tension: 0.3},
+            {label: 'Grupo B', data: stages.map(s => timeB[s] || 0), borderColor: 'rgb(108,117,125)', tension: 0.3},
+        ]
+    },
+    options: {plugins: {legend: {position: 'bottom'}}, scales: {y: {title: {display: true, text: 'Minutos'}}}}
+});
+
+// Correlación
+if (corrData.length > 0) {
+    new Chart(document.getElementById('corrChart'), {
+        type: 'scatter',
+        data: {
+            datasets: [{
+                label: 'Consultas IA vs Puntuación',
+                data: corrData.map(d => ({x: d.queries, y: d.score})),
+                backgroundColor: 'rgba(13,110,253,0.6)',
+            }]
+        },
+        options: {
+            scales: {
+                x: {title: {display: true, text: 'N° consultas IA'}},
+                y: {title: {display: true, text: 'Puntuación total'}, min: 0, max: 20}
+            }
+        }
+    });
+}
+</script>
+{% endblock %}

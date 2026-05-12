@@ -1,0 +1,148 @@
+{% extends 'base.html' %}
+{% block title %}Etapa {{ stage_num }} — DataStory{% endblock %}
+{% block content %}
+<div class="row">
+    <div class="col-12 mb-3">
+        <div class="d-flex align-items-center gap-2 mb-2">
+            {% for n in "12345" %}
+            <span class="badge {% if n|add:0 == stage_num %}bg-primary{% elif n|add:0 < stage_num %}bg-success{% else %}bg-secondary{% endif %} stage-badge px-3 py-2">
+                {{ n }}
+            </span>
+            {% if not forloop.last %}<div class="flex-grow-1" style="height:2px;background:#dee2e6;max-width:40px"></div>{% endif %}
+            {% endfor %}
+        </div>
+        <h2 class="mb-0">Etapa {{ stage_num }}: {{ stage_name }}</h2>
+        <p class="text-muted mt-1">{{ stage_description }}</p>
+    </div>
+</div>
+
+<div class="row">
+    <!-- Panel principal -->
+    <div class="col-lg-{% if show_ai %}7{% else %}10{% endif %}">
+        {% if stage_num == 1 %}
+        <div class="alert alert-info">
+            <strong>Tarea:</strong> Explora el dataset antes de escribir. <a href="{% url 'dataset' %}" target="_blank" class="alert-link">Abrir dataset en nueva pestaña →</a>
+        </div>
+        {% endif %}
+
+        {% if latest_submissions %}
+        <div class="accordion mb-3" id="prevSubmissions">
+            <div class="accordion-item">
+                <h2 class="accordion-header">
+                    <button class="accordion-button collapsed py-2" type="button" data-bs-toggle="collapse" data-bs-target="#prevContent">
+                        Ver respuestas de etapas anteriores
+                    </button>
+                </h2>
+                <div id="prevContent" class="accordion-collapse collapse">
+                    <div class="accordion-body">
+                        {% for num, sub in latest_submissions.items %}
+                        <div class="mb-3">
+                            <h6 class="text-muted">Etapa {{ num }}</h6>
+                            <p class="mb-0" style="white-space:pre-wrap">{{ sub.content }}</p>
+                        </div>
+                        {% if not forloop.last %}<hr>{% endif %}
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% endif %}
+
+        <div class="card shadow-sm">
+            <div class="card-body">
+                <form method="post" id="stage-form">
+                    {% csrf_token %}
+                    <input type="hidden" name="time_spent" id="time_spent" value="0">
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Tu respuesta</label>
+                        <textarea
+                            name="content"
+                            id="content"
+                            class="form-control content-area"
+                            rows="10"
+                            placeholder="Escribe aquí tu respuesta para esta etapa..."
+                            required
+                        >{{ existing_content }}</textarea>
+                        <div class="d-flex justify-content-between mt-1">
+                            <small class="text-muted" id="char-count">0 caracteres</small>
+                            {% if existing_content %}
+                            <small class="text-success">Guardado anteriormente — puedes editar y reenviar</small>
+                            {% endif %}
+                        </div>
+                    </div>
+                    <button type="submit" class="btn btn-primary" id="submit-btn">
+                        {% if stage_num == 5 %}Finalizar actividad{% else %}Continuar a etapa {{ stage_num|add:1 }}{% endif %}
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    {% if show_ai %}
+    <!-- Panel IA -->
+    <div class="col-lg-5">
+        <div class="card shadow-sm border-primary">
+            <div class="card-header bg-primary text-white">
+                <strong>Asistente de IA</strong>
+                <small class="d-block opacity-75">Te hará preguntas para ayudarte a pensar. No te dará la respuesta.</small>
+            </div>
+            <div class="card-body">
+                <div class="ai-chat-box mb-3" id="ai-chat-box">
+                    <div class="text-muted small text-center py-3">
+                        Escribe una pregunta o comparte lo que estás pensando para recibir orientación.
+                    </div>
+                </div>
+                <form hx-post="{% url 'ask_ai' %}"
+                      hx-target="#ai-chat-box"
+                      hx-swap="beforeend"
+                      hx-on::after-request="this.reset(); document.getElementById('ai-chat-box').scrollTop = 9999;"
+                      hx-indicator="#ai-loading">
+                    {% csrf_token %}
+                    <div class="input-group">
+                        <textarea name="message" class="form-control" rows="2"
+                                  placeholder="Escribe tu consulta aquí..." required></textarea>
+                        <button type="submit" class="btn btn-primary">Enviar</button>
+                    </div>
+                    <div id="ai-loading" class="text-muted small mt-1" style="display:none">
+                        Consultando a la IA...
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    const startTime = Date.now();
+    const textarea = document.getElementById('content');
+    const charCount = document.getElementById('char-count');
+    const timeInput = document.getElementById('time_spent');
+
+    function updateCount() {
+        charCount.textContent = textarea.value.length + ' caracteres';
+    }
+    textarea.addEventListener('input', updateCount);
+    updateCount();
+
+    document.getElementById('stage-form').addEventListener('submit', function() {
+        timeInput.value = Math.round((Date.now() - startTime) / 1000);
+    });
+
+    // HTMX: mostrar mensaje del usuario antes de respuesta
+    document.body.addEventListener('htmx:beforeRequest', function(e) {
+        if (e.detail.elt.closest('form[hx-post]')) {
+            const msg = e.detail.elt.querySelector('[name=message]').value.trim();
+            if (msg) {
+                const box = document.getElementById('ai-chat-box');
+                const el = document.createElement('div');
+                el.className = 'text-end mb-2';
+                el.innerHTML = '<span class="badge bg-secondary p-2" style="white-space:pre-wrap;text-align:left">' + msg.replace(/</g,'&lt;') + '</span>';
+                box.appendChild(el);
+            }
+        }
+    });
+</script>
+{% endblock %}

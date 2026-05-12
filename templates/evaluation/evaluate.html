@@ -1,0 +1,140 @@
+{% extends 'base.html' %}
+{% block title %}Evaluar — {{ profile.user.username }}{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h2 class="mb-0">Evaluar: {{ profile.user.username }}</h2>
+        <span class="badge {% if profile.group == 'A' %}bg-primary{% else %}bg-secondary{% endif %}">Grupo {{ profile.group }}</span>
+    </div>
+    <a href="{% url 'evaluation_list' %}" class="btn btn-sm btn-outline-secondary">← Volver</a>
+</div>
+
+<div class="row">
+    <!-- Informe del estudiante -->
+    <div class="col-lg-7">
+        <h5>Informe del estudiante</h5>
+        {% for stage, sub in submissions.items %}
+        <div class="card mb-3 shadow-sm">
+            <div class="card-header py-2">
+                <strong>Etapa {{ stage }}</strong>
+                {% if stage == 2 %}— Pregunta narrativa
+                {% elif stage == 3 %}— Insights seleccionados
+                {% elif stage == 4 %}— Narrativa construida
+                {% endif %}
+            </div>
+            <div class="card-body">
+                {% if sub %}
+                <p style="white-space:pre-wrap">{{ sub.content }}</p>
+                <small class="text-muted">Versión {{ sub.version }} — {{ sub.submitted_at }}</small>
+                {% else %}
+                <p class="text-muted">Sin contenido enviado.</p>
+                {% endif %}
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+
+    <!-- Formulario de rúbrica -->
+    <div class="col-lg-5">
+        <div class="card shadow-sm border-primary">
+            <div class="card-header bg-primary text-white">
+                <strong>Rúbrica de evaluación</strong>
+                <small class="d-block opacity-75">Puntúa cada dimensión del 1 al 4</small>
+            </div>
+            <div class="card-body">
+                <form method="post">
+                    {% csrf_token %}
+
+                    {% for field_name, label, desc in rubric_items %}
+                    {% endfor %}
+
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Claridad expositiva</label>
+                        <p class="text-muted small">El texto es comprensible para un lector no técnico.</p>
+                        <div class="d-flex gap-3">
+                            {% for i in "1234" %}
+                            <div class="form-check">
+                                <input class="form-check-input" type="radio" name="clarity" value="{{ i }}"
+                                    {% if existing_eval and existing_eval.clarity == i|add:0 %}checked{% endif %} required>
+                                <label class="form-check-label">{{ i }}</label>
+                            </div>
+                            {% endfor %}
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Calidad de insights</label>
+                        <p class="text-muted small">Los insights son relevantes, precisos y están respaldados por datos.</p>
+                        <div class="d-flex gap-3">
+                            {% for i in "1234" %}
+                            <div class="form-check">
+                                <input class="form-check-input" type="radio" name="insight_quality" value="{{ i }}"
+                                    {% if existing_eval and existing_eval.insight_quality == i|add:0 %}checked{% endif %} required>
+                                <label class="form-check-label">{{ i }}</label>
+                            </div>
+                            {% endfor %}
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Coherencia narrativa</label>
+                        <p class="text-muted small">Hay hilo conductor entre la pregunta, los insights y la conclusión.</p>
+                        <div class="d-flex gap-3">
+                            {% for i in "1234" %}
+                            <div class="form-check">
+                                <input class="form-check-input" type="radio" name="narrative_coherence" value="{{ i }}"
+                                    {% if existing_eval and existing_eval.narrative_coherence == i|add:0 %}checked{% endif %} required>
+                                <label class="form-check-label">{{ i }}</label>
+                            </div>
+                            {% endfor %}
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Transparencia y justificación</label>
+                        <p class="text-muted small">El estudiante explica por qué eligió esos datos e insights.</p>
+                        <div class="d-flex gap-3">
+                            {% for i in "1234" %}
+                            <div class="form-check">
+                                <input class="form-check-input" type="radio" name="transparency" value="{{ i }}"
+                                    {% if existing_eval and existing_eval.transparency == i|add:0 %}checked{% endif %} required>
+                                <label class="form-check-label">{{ i }}</label>
+                            </div>
+                            {% endfor %}
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Exploración de hipótesis alternativas</label>
+                        <p class="text-muted small">El estudiante considera explicaciones alternativas a sus hallazgos.</p>
+                        <div class="d-flex gap-3">
+                            {% for i in "1234" %}
+                            <div class="form-check">
+                                <input class="form-check-input" type="radio" name="alternative_hypotheses" value="{{ i }}"
+                                    {% if existing_eval and existing_eval.alternative_hypotheses == i|add:0 %}checked{% endif %} required>
+                                <label class="form-check-label">{{ i }}</label>
+                            </div>
+                            {% endfor %}
+                        </div>
+                    </div>
+
+                    {% if existing_eval %}
+                    <div class="alert alert-success py-2">
+                        Puntuación total actual: <strong>{{ existing_eval.total_score }}/20</strong>
+                    </div>
+                    {% endif %}
+
+                    <div class="mb-3">
+                        <label class="form-label">Comentarios (opcional)</label>
+                        <textarea name="comments" class="form-control" rows="3">{% if existing_eval %}{{ existing_eval.comments }}{% endif %}</textarea>
+                    </div>
+
+                    <button type="submit" class="btn btn-primary w-100">
+                        {% if existing_eval %}Actualizar evaluación{% else %}Guardar evaluación{% endif %}
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

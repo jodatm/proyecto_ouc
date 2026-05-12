@@ -1,0 +1,6 @@
+http://127.0.0.1:8000/register/ — registro de estudiantes
+  - http://127.0.0.1:8000/dashboard/ — panel del investigador (solo staff)
+  - http://127.0.0.1:8000/evaluation/ — evaluación de informes (solo staff)
+  - http://127.0.0.1:8000/admin/ — administración Django
+
+  

@@ -1,0 +1,87 @@
+{% extends 'base.html' %}
+{% block title %}Encuesta final — DataStory{% endblock %}
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-8">
+        <div class="card shadow-sm">
+            <div class="card-body p-4">
+                <h2 class="card-title mb-1">Encuesta final</h2>
+                <p class="text-muted mb-4">Has completado la actividad. Por favor responde estas preguntas de cierre.</p>
+                <form method="post">
+                    {% csrf_token %}
+
+                    <h5 class="mt-3 mb-3">Confianza</h5>
+                    <div class="mb-4">
+                        <label class="form-label fw-semibold">1. Ahora que has completado la actividad, ¿qué tan seguro/a te sientes para comunicar datos?</label>
+                        <div class="d-flex gap-3 flex-wrap">
+                            {% for i in "12345" %}
+                            <div class="form-check">
+                                <input class="form-check-input" type="radio" name="confidence_after" value="{{ i }}" id="ca{{ i }}" required>
+                                <label class="form-check-label" for="ca{{ i }}">{{ i }}</label>
+                            </div>
+                            {% endfor %}
+                        </div>
+                        <small class="text-muted">1 = Nada seguro/a &nbsp;|&nbsp; 5 = Muy seguro/a</small>
+                    </div>
+
+                    <h5 class="mt-4 mb-3">Dificultad por etapa</h5>
+                    <p class="text-muted">¿Qué tan difícil fue cada etapa? (1 = Muy fácil, 5 = Muy difícil)</p>
+                    <div class="mb-3">
+                        <label class="form-label">Etapa 1 — Exploración del dataset</label>
+                        <div class="d-flex gap-3">{% for i in "12345" %}<div class="form-check"><input class="form-check-input" type="radio" name="difficulty_stage_1" value="{{ i }}" required><label class="form-check-label">{{ i }}</label></div>{% endfor %}</div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Etapa 2 — Formulación de pregunta</label>
+                        <div class="d-flex gap-3">{% for i in "12345" %}<div class="form-check"><input class="form-check-input" type="radio" name="difficulty_stage_2" value="{{ i }}" required><label class="form-check-label">{{ i }}</label></div>{% endfor %}</div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Etapa 3 — Selección de insights</label>
+                        <div class="d-flex gap-3">{% for i in "12345" %}<div class="form-check"><input class="form-check-input" type="radio" name="difficulty_stage_3" value="{{ i }}" required><label class="form-check-label">{{ i }}</label></div>{% endfor %}</div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Etapa 4 — Construcción de narrativa</label>
+                        <div class="d-flex gap-3">{% for i in "12345" %}<div class="form-check"><input class="form-check-input" type="radio" name="difficulty_stage_4" value="{{ i }}" required><label class="form-check-label">{{ i }}</label></div>{% endfor %}</div>
+                    </div>
+                    <div class="mb-4">
+                        <label class="form-label">Etapa 5 — Reflexión y cierre</label>
+                        <div class="d-flex gap-3">{% for i in "12345" %}<div class="form-check"><input class="form-check-input" type="radio" name="difficulty_stage_5" value="{{ i }}" required><label class="form-check-label">{{ i }}</label></div>{% endfor %}</div>
+                    </div>
+
+                    {% if profile.group == 'A' %}
+                    <h5 class="mt-4 mb-3">Utilidad del asistente de IA</h5>
+                    <p class="text-muted">¿Qué tan útil fue el asistente de IA en cada etapa? (1 = Nada útil, 5 = Muy útil)</p>
+                    <div class="mb-3">
+                        <label class="form-label">Etapa 2 — Formulación de pregunta</label>
+                        <div class="d-flex gap-3">{% for i in "12345" %}<div class="form-check"><input class="form-check-input" type="radio" name="ai_usefulness_stage_2" value="{{ i }}" required><label class="form-check-label">{{ i }}</label></div>{% endfor %}</div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Etapa 3 — Selección de insights</label>
+                        <div class="d-flex gap-3">{% for i in "12345" %}<div class="form-check"><input class="form-check-input" type="radio" name="ai_usefulness_stage_3" value="{{ i }}" required><label class="form-check-label">{{ i }}</label></div>{% endfor %}</div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Etapa 4 — Construcción de narrativa</label>
+                        <div class="d-flex gap-3">{% for i in "12345" %}<div class="form-check"><input class="form-check-input" type="radio" name="ai_usefulness_stage_4" value="{{ i }}" required><label class="form-check-label">{{ i }}</label></div>{% endfor %}</div>
+                    </div>
+                    <div class="mb-4">
+                        <label class="form-label fw-semibold">¿Sientes que el asistente de IA limitó tu pensamiento propio? (1 = No limitó, 5 = Limitó mucho)</label>
+                        <div class="d-flex gap-3">{% for i in "12345" %}<div class="form-check"><input class="form-check-input" type="radio" name="ai_limited_thinking" value="{{ i }}" required><label class="form-check-label">{{ i }}</label></div>{% endfor %}</div>
+                    </div>
+                    {% endif %}
+
+                    <h5 class="mt-4 mb-3">Preguntas abiertas</h5>
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">¿Qué fue lo más difícil del proceso?</label>
+                        <textarea name="open_difficult" class="form-control" rows="3"></textarea>
+                    </div>
+                    <div class="mb-4">
+                        <label class="form-label fw-semibold">¿Qué cambiarías si pudieras hacer la actividad de nuevo?</label>
+                        <textarea name="open_would_change" class="form-control" rows="3"></textarea>
+                    </div>
+
+                    <button type="submit" class="btn btn-primary">Enviar encuesta</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

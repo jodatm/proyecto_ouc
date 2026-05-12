@@ -1,0 +1,61 @@
+{% extends 'base.html' %}
+{% block title %}Evaluaciones — DataStory{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h2 class="mb-0">Lista de informes para evaluar</h2>
+    <a href="{% url 'dashboard' %}" class="btn btn-outline-secondary btn-sm">Ver dashboard</a>
+</div>
+
+<div class="card shadow-sm">
+    <div class="table-responsive">
+        <table class="table table-hover mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th>Estudiante</th>
+                    <th>Grupo</th>
+                    <th>Completó actividad</th>
+                    <th>Estado</th>
+                    <th></th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for item in students_data %}
+                {% if not item.profile.user.is_staff %}
+                <tr>
+                    <td>{{ item.profile.user.username }}</td>
+                    <td>
+                        <span class="badge {% if item.profile.group == 'A' %}bg-primary{% else %}bg-secondary{% endif %}">
+                            Grupo {{ item.profile.group }}
+                        </span>
+                    </td>
+                    <td>
+                        {% if item.is_complete %}
+                        <span class="text-success">Sí</span>
+                        {% else %}
+                        <span class="text-muted">No</span>
+                        {% endif %}
+                    </td>
+                    <td>
+                        {% if item.is_evaluated %}
+                        <span class="badge bg-success">Evaluado</span>
+                        {% elif item.is_complete %}
+                        <span class="badge bg-warning text-dark">Pendiente</span>
+                        {% else %}
+                        <span class="badge bg-light text-muted">Sin completar</span>
+                        {% endif %}
+                    </td>
+                    <td>
+                        {% if item.is_complete %}
+                        <a href="{% url 'evaluate_student' item.profile.id %}" class="btn btn-sm btn-outline-primary">
+                            {% if item.is_evaluated %}Ver / Editar{% else %}Evaluar{% endif %}
+                        </a>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% endif %}
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}
